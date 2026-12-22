@@ -87,29 +87,31 @@ def render(
         st.info("Belum ada kegiatan. Gunakan formulir di atas untuk mulai mencatat.")
     for item in sorted(murid.items, key=lambda value: (value.selesai, value.deadline)):
         with st.container():
-            info, complete_col, delete_col = st.columns([6, 1.5, 1])
-            with info:
-                st.markdown(f"**{item.judul} · {item.mapel}**")
-                difficulty_label = (
-                    f" · Kesulitan {item.kesulitan}" if item.jenis() == "Tugas" else ""
-                )
-                status = "Selesai" if item.selesai else item.prioritas().value
-                st.caption(
-                    f"{item.jenis()} · {item.deadline:%d-%m-%Y} · "
-                    f"{item.durasi_menit} menit{difficulty_label} · {status}"
-                )
-            with complete_col:
-                if st.button(
-                    "Selesai" if not item.selesai else "Tuntas",
-                    key=f"complete_item_{item.web_id}",
-                    disabled=item.selesai,
-                ):
-                    service.complete_item(principal, item.web_id)
-                    st.rerun()
-            with delete_col:
-                if st.button("Hapus", key=f"delete_item_{item.web_id}"):
-                    service.delete_item(principal, item.web_id)
-                    st.rerun()
+            display_title = f"{item.judul} · {item.mapel}"
+            display_title = display_title.replace("**", "").strip().strip("*").strip()
+            st.markdown(f"**{display_title}**")
+            difficulty_label = (
+                f" · Kesulitan {item.kesulitan}" if item.jenis() == "Tugas" else ""
+            )
+            status = "Selesai" if item.selesai else "Belum Tuntas"
+            st.caption(
+                f"{item.jenis()} · {item.deadline:%d-%m-%Y} · "
+                f"{item.durasi_menit} menit{difficulty_label} · {status}"
+            )
+            with st.container(key=f"task_actions_{item.web_id}"):
+                complete_col, delete_col = st.columns(2)
+                with complete_col:
+                    if st.button(
+                        "Selesai" if not item.selesai else "Tuntas",
+                        key=f"complete_item_{item.web_id}",
+                        disabled=item.selesai,
+                    ):
+                        service.complete_item(principal, item.web_id)
+                        st.rerun()
+                with delete_col:
+                    if st.button("Hapus", key=f"delete_item_{item.web_id}"):
+                        service.delete_item(principal, item.web_id)
+                        st.rerun()
 
     st.divider()
     st.subheader("Jadwal belajar otomatis")

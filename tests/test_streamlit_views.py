@@ -147,6 +147,10 @@ class StreamlitViewSmokeTests(unittest.TestCase):
         button_labels = [button.label for button in self.app.button]
         self.assertIn("Selanjutnya", button_labels)
         self.assertNotIn("Sebelumnya", button_labels)
+        self.assertIn(
+            ".st-key-riasec_section_navigation [data-testid=\"stHorizontalBlock\"]",
+            "\n".join(element.value for element in self.app.markdown),
+        )
 
         next_button = next(
             button for button in self.app.button if button.label == "Selanjutnya"
@@ -174,6 +178,38 @@ class StreamlitViewSmokeTests(unittest.TestCase):
         button_labels = [button.label for button in self.app.button]
         self.assertIn("Sebelumnya", button_labels)
         self.assertNotIn("Selanjutnya", button_labels)
+
+    def test_mobile_task_actions_show_clean_title_and_pending_status(self):
+        service = StudentApplicationService()
+        service.add_item(
+            self.principal,
+            "Tugas",
+            "**Push up",
+            "PJOK **",
+            date.today() + timedelta(days=1),
+            60,
+            "Sedang",
+        )
+        self.app.session_state["current_page"] = "tugas_jadwal"
+        self.app.run()
+
+        self.assertEqual([], list(self.app.exception))
+        rendered_markdown = "\n".join(
+            element.value for element in self.app.markdown
+        )
+        rendered_captions = "\n".join(
+            element.value for element in self.app.caption
+        )
+        self.assertIn("**Push up · PJOK**", rendered_markdown)
+        self.assertNotIn("**Push up · PJOK **", rendered_markdown)
+        self.assertIn("Belum Tuntas", rendered_captions)
+        self.assertIn(
+            '[class*="st-key-task_actions_"] [data-testid="stHorizontalBlock"]',
+            rendered_markdown,
+        )
+        button_labels = [button.label for button in self.app.button]
+        self.assertIn("Selesai", button_labels)
+        self.assertIn("Hapus", button_labels)
 
     def test_task_schedule_has_one_combined_save_and_generate_button(self):
         self.app.session_state["current_page"] = "tugas_jadwal"

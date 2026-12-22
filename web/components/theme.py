@@ -261,6 +261,18 @@ def apply_theme_css(theme_name: str = DEFAULT_THEME) -> None:
             width: 100% !important;
             min-width: 100% !important;
         }}
+        .st-key-riasec_section_navigation [data-testid="stHorizontalBlock"],
+        [class*="st-key-task_actions_"] [data-testid="stHorizontalBlock"] {{
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            gap: 0.5rem !important;
+        }}
+        .st-key-riasec_section_navigation [data-testid="stHorizontalBlock"] > [data-testid="stColumn"],
+        [class*="st-key-task_actions_"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
+            flex: 1 1 0% !important;
+            width: calc(50% - 0.25rem) !important;
+            min-width: 0 !important;
+        }}
         h1 {{
             font-size: clamp(1.7rem, 7vw, 2.1rem);
         }}
