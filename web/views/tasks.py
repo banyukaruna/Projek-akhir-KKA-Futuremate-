@@ -16,6 +16,10 @@ def _time_value(raw: str) -> time:
     return datetime.strptime(raw, "%H:%M").time()
 
 
+def _activity_title(title: str, subject: str) -> str:
+    return f"{title} · {subject}".replace("**", "").strip().strip("*").strip()
+
+
 def render(
     principal: AuthenticatedPrincipal,
     murid,
@@ -87,8 +91,7 @@ def render(
         st.info("Belum ada kegiatan. Gunakan formulir di atas untuk mulai mencatat.")
     for item in sorted(murid.items, key=lambda value: (value.selesai, value.deadline)):
         with st.container():
-            display_title = f"{item.judul} · {item.mapel}"
-            display_title = display_title.replace("**", "").strip().strip("*").strip()
+            display_title = _activity_title(item.judul, item.mapel)
             st.markdown(f"**{display_title}**")
             difficulty_label = (
                 f" · Kesulitan {item.kesulitan}" if item.jenis() == "Tugas" else ""
@@ -160,7 +163,10 @@ def render(
                 with details:
                     session_date = date.fromisoformat(entry["tanggal"])
                     weekday = Penjadwalan.HARI[session_date.weekday()]
-                    st.markdown(f"**{entry['judul']} · {entry['mapel']}**")
+                    display_title = _activity_title(
+                        entry["judul"], entry["mapel"]
+                    )
+                    st.markdown(f"**{display_title}**")
                     st.caption(
                         f"{entry['jenis']} · {weekday}, {session_date:%d-%m-%Y} · "
                         f"{entry['mulai']} · {entry['durasi']} menit"

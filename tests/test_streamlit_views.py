@@ -185,7 +185,7 @@ class StreamlitViewSmokeTests(unittest.TestCase):
         self.assertIn("Sebelumnya", button_labels)
         self.assertNotIn("Selanjutnya", button_labels)
 
-    def test_mobile_task_actions_show_clean_title_and_pending_status(self):
+    def test_task_and_schedule_titles_are_clean_and_status_is_pending(self):
         service = StudentApplicationService()
         service.add_item(
             self.principal,
@@ -195,6 +195,14 @@ class StreamlitViewSmokeTests(unittest.TestCase):
             date.today() + timedelta(days=1),
             60,
             "Sedang",
+        )
+        service.generate_schedule(
+            self.principal,
+            {
+                "hari": list(range(7)),
+                "mulai": "16:00",
+                "selesai": "18:00",
+            },
         )
         self.app.session_state["current_page"] = "tugas_jadwal"
         self.app.run()
@@ -206,7 +214,7 @@ class StreamlitViewSmokeTests(unittest.TestCase):
         rendered_captions = "\n".join(
             element.value for element in self.app.caption
         )
-        self.assertIn("**Push up · PJOK**", rendered_markdown)
+        self.assertGreaterEqual(rendered_markdown.count("**Push up · PJOK**"), 2)
         self.assertNotIn("**Push up · PJOK **", rendered_markdown)
         self.assertIn("Belum selesai", rendered_captions)
         self.assertIn(
