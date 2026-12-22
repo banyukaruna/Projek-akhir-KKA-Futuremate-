@@ -136,6 +136,39 @@ class StreamlitViewSmokeTests(unittest.TestCase):
         self.assertEqual([], list(self.app.exception))
         self.assertEqual("Hasil Tes", self.app.session_state["riasec_view"])
 
+    def test_riasec_test_uses_previous_and_next_section_buttons(self):
+        self.app.session_state["current_page"] = "minat_bakat"
+        self.app.session_state["riasec_view"] = "Tes RIASEC"
+        self.app.run()
+
+        self.assertEqual([], list(self.app.exception))
+        self.assertEqual(0, self.app.session_state["riasec_test_section"])
+        self.assertFalse(any(box.label == "Bagian tes" for box in self.app.selectbox))
+
+        next_button = next(
+            button for button in self.app.button if button.label == "Selanjutnya"
+        )
+        next_button.click().run()
+        self.assertEqual([], list(self.app.exception))
+        self.assertEqual(1, self.app.session_state["riasec_test_section"])
+
+        previous_button = next(
+            button for button in self.app.button if button.label == "Sebelumnya"
+        )
+        previous_button.click().run()
+        self.assertEqual([], list(self.app.exception))
+        self.assertEqual(0, self.app.session_state["riasec_test_section"])
+
+    def test_task_schedule_has_one_combined_save_and_generate_button(self):
+        self.app.session_state["current_page"] = "tugas_jadwal"
+        self.app.run()
+
+        self.assertEqual([], list(self.app.exception))
+        button_labels = [button.label for button in self.app.button]
+        self.assertIn("Simpan & buat jadwal", button_labels)
+        self.assertNotIn("Simpan preferensi", button_labels)
+        self.assertNotIn("Simpan preferensi & buat jadwal", button_labels)
+
     def test_dashboard_matches_desktop_agenda_completion_flow(self):
         service = StudentApplicationService()
         service.add_item(

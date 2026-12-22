@@ -154,15 +154,29 @@ def _test_view(
         for index in range(60):
             st.session_state.pop(f"riasec_answer_{index}", None)
 
-    selected_type = st.selectbox(
-        "Bagian tes",
-        options=list(range(6)),
-        format_func=lambda index: (
-            f"Bagian {index + 1} · {URUTAN_TIPE[index]} · "
-            f"{NAMA_TIPE[URUTAN_TIPE[index]]}"
-        ),
-        key="riasec_test_section",
-    )
+    selected_type = st.session_state.setdefault("riasec_test_section", 0)
+    previous_column, section_column, next_column = st.columns([1, 2, 1])
+    with previous_column:
+        if st.button(
+            "Sebelumnya",
+            key="riasec_previous_section",
+            disabled=selected_type == 0,
+        ):
+            st.session_state["riasec_test_section"] = selected_type - 1
+            st.rerun()
+    with section_column:
+        section_code = URUTAN_TIPE[selected_type]
+        st.markdown(f"**Bagian {selected_type + 1} dari {len(URUTAN_TIPE)}**")
+        st.caption(f"{section_code} · {NAMA_TIPE[section_code]}")
+    with next_column:
+        if st.button(
+            "Selanjutnya",
+            key="riasec_next_section",
+            disabled=selected_type == len(URUTAN_TIPE) - 1,
+        ):
+            st.session_state["riasec_test_section"] = selected_type + 1
+            st.rerun()
+
     st.info(KETERANGAN_INSTRUMEN)
     st.write(DESKRIPSI_TIPE[URUTAN_TIPE[selected_type]])
     saved_answers = {

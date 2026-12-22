@@ -130,26 +130,21 @@ def render(
             end_time = st.time_input(
                 "Jam selesai", value=_time_value(preferences.get("selesai", "18:00"))
             )
-        save_preferences = st.form_submit_button("Simpan preferensi")
-        generate = st.form_submit_button("Simpan preferensi & buat jadwal")
+        generate = st.form_submit_button("Simpan & buat jadwal")
 
     selected_preferences = {
         "hari": days,
         "mulai": start_time.strftime("%H:%M"),
         "selesai": end_time.strftime("%H:%M"),
     }
-    if save_preferences or generate:
+    if generate:
         try:
-            if save_preferences:
-                service.save_schedule_preferences(principal, selected_preferences)
-                st.success("Preferensi jadwal berhasil disimpan.")
-            if generate:
-                schedule = service.generate_schedule(principal, selected_preferences)
-                if schedule:
-                    st.success(f"{len(schedule)} sesi jadwal berhasil dibuat.")
-                else:
-                    st.warning("Belum ada sesi yang dapat dijadwalkan. Periksa kegiatan, hari, waktu, dan tenggat.")
-                st.rerun()
+            schedule = service.generate_schedule(principal, selected_preferences)
+            if schedule:
+                st.success(f"{len(schedule)} sesi jadwal berhasil dibuat.")
+            else:
+                st.warning("Belum ada sesi yang dapat dijadwalkan. Periksa kegiatan, hari, waktu, dan tenggat.")
+            st.rerun()
         except ValueError as error:
             st.error(str(error))
 
