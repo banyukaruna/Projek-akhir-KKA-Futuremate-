@@ -202,7 +202,7 @@ def _test_view(
         try:
             service.finish_riasec(principal)
             st.session_state["riasec_clear_widgets"] = True
-            st.session_state["riasec_view"] = "Hasil Tes"
+            st.session_state["riasec_view_pending"] = "Hasil Tes"
             st.success("Tes selesai. Hasil dan rekomendasimu sudah tersimpan.")
             st.rerun()
         except ValueError as error:
@@ -220,6 +220,9 @@ def render(
     )
     catalog = service.load_catalog()
     st.session_state.setdefault("riasec_view", "Beranda")
+    pending_view = st.session_state.pop("riasec_view_pending", None)
+    if pending_view in VIEWS:
+        st.session_state["riasec_view"] = pending_view
     view = st.selectbox(
         "Fitur RIASEC",
         VIEWS,
