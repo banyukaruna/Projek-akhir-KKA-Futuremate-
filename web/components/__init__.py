@@ -1,0 +1,1 @@
+"""Komponen UI yang dapat digunakan ulang untuk FutureMate Streamlit."""

@@ -463,23 +463,9 @@ class FutureMateApp(ctk.CTk):
         - Semua sesi jadwal suatu kegiatan sudah selesai -> kegiatan jadi selesai.
         - Hanya sebagian sesi selesai -> kegiatan belum dianggap selesai.
         """
-        sesi_per_kegiatan = {}
-        for sesi in jadwal:
-            kunci = (sesi.get("judul"), sesi.get("mapel"), sesi.get("jenis"))
-            sesi_per_kegiatan.setdefault(kunci, []).append(sesi)
+        from services.progres_belajar import sinkronkan_status_selesai
 
-        for item in items:
-            kunci = (item.judul, item.mapel, item.jenis())
-            sesi_list = sesi_per_kegiatan.get(kunci, [])
-            if not sesi_list:
-                continue
-            semua_selesai = all(sesi.get("selesai", False) for sesi in sesi_list)
-
-            if item.selesai:
-                for sesi in sesi_list:
-                    sesi["selesai"] = True
-            elif semua_selesai:
-                item.tandai_selesai()
+        sinkronkan_status_selesai(items, jadwal)
 
     def _sinkronkan_selesai(self):
         """Panggilan sinkronisasi status selesai untuk murid yang aktif."""
@@ -688,20 +674,7 @@ class FutureMateApp(ctk.CTk):
 
     def _dashboard(self):
         murid = self.current_student
-
-        def aktivitas_belajar():
-            # Progres dan agenda memakai seluruh kegiatan dari sumber data yang sama.
-            seluruh_aktivitas = murid.items
-            total = len(seluruh_aktivitas)
-            selesai = sum(1 for item in seluruh_aktivitas if item.selesai)
-            agenda = sorted(
-                (
-                    (item.deadline, item.judul, item.mapel, item.jenis(), item)
-                    for item in murid.item_aktif()
-                ),
-                key=lambda data: (data[0], data[1].casefold())
-            )
-            return total, selesai, agenda
+        from services.progres_belajar import ringkasan_aktivitas
 
         self._page_header(
             "Dashboard",
@@ -808,7 +781,7 @@ class FutureMateApp(ctk.CTk):
         agenda_list.pack(fill="x")
 
         def refresh_dashboard():
-            total, selesai, agenda = aktivitas_belajar()
+            total, selesai, agenda = ringkasan_aktivitas(murid)
             aktif = murid.item_aktif()
             rata_nilai = murid.nilai.rata_rata()
             progres = selesai / total if total else 0
@@ -827,14 +800,7 @@ class FutureMateApp(ctk.CTk):
             # penghargaan. Prestasi peserta/panitia tidak dihitung sebagai kemenangan.
             for child in portfolio_list.winfo_children():
                 child.destroy()
-            best_achievements = sorted(
-                (
-                    record for record in murid.portofolio.daftar()
-                    if record.poin > 0 and record.juara != "Peserta / Panitia"
-                ),
-                key=lambda record: record.poin,
-                reverse=True,
-            )[:3]
+            best_achievements = murid.portofolio.daftar_pemenang_terbaik()
             best_total = round(
                 sum(record.poin for record in best_achievements), 2
             )

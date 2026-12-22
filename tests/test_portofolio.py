@@ -111,6 +111,27 @@ class PortofolioAkademikTests(unittest.TestCase):
         self.assertEqual(3, len(terbaik))
         self.assertEqual("Internasional", terbaik[0].tingkat)
 
+    def test_daftar_pemenang_terbaik_excludes_participants_and_limits_to_three(self):
+        participant = self.buat_prestasi(
+            "Peserta lomba", juara="Peserta / Panitia"
+        )
+        awarded = [
+            self.buat_prestasi(judul=level, tingkat=level)
+            for level in ("Kabupaten / Kota", "Provinsi", "Nasional", "Internasional")
+        ]
+        self.portofolio.tambah(participant)
+        for achievement in awarded:
+            self.portofolio.tambah(achievement)
+
+        result = self.portofolio.daftar_pemenang_terbaik()
+
+        self.assertEqual(3, len(result))
+        self.assertNotIn(participant, result)
+        self.assertEqual(
+            ["Internasional", "Nasional", "Provinsi"],
+            [achievement.tingkat for achievement in result],
+        )
+
     def test_total_poin_default_hanya_tiga_terbaik(self):
         for tingkat in ("Kabupaten / Kota", "Provinsi", "Nasional", "Internasional"):
             self.portofolio.tambah(self.buat_prestasi(

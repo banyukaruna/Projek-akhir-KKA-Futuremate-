@@ -1,0 +1,1 @@
+"""FutureMate Streamlit web application package."""

@@ -264,6 +264,15 @@ class PortofolioAkademik:
         urut = sorted(self.__daftar, key=lambda p: p.poin, reverse=True)
         return urut[:batas] if batas is not None else urut
 
+    def daftar_pemenang_terbaik(self) -> list[PrestasiAkademik]:
+        """Return the three highest-scoring awarded achievements."""
+        pemenang = (
+            prestasi
+            for prestasi in self.__daftar
+            if prestasi.poin > 0 and prestasi.juara != "Peserta / Panitia"
+        )
+        return sorted(pemenang, key=lambda prestasi: prestasi.poin, reverse=True)[:3]
+
     def jumlah(self) -> int:
         return len(self.__daftar)
 
