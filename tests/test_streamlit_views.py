@@ -144,6 +144,9 @@ class StreamlitViewSmokeTests(unittest.TestCase):
         self.assertEqual([], list(self.app.exception))
         self.assertEqual(0, self.app.session_state["riasec_test_section"])
         self.assertFalse(any(box.label == "Bagian tes" for box in self.app.selectbox))
+        button_labels = [button.label for button in self.app.button]
+        self.assertIn("Selanjutnya", button_labels)
+        self.assertNotIn("Sebelumnya", button_labels)
 
         next_button = next(
             button for button in self.app.button if button.label == "Selanjutnya"
@@ -151,6 +154,9 @@ class StreamlitViewSmokeTests(unittest.TestCase):
         next_button.click().run()
         self.assertEqual([], list(self.app.exception))
         self.assertEqual(1, self.app.session_state["riasec_test_section"])
+        button_labels = [button.label for button in self.app.button]
+        self.assertIn("Sebelumnya", button_labels)
+        self.assertIn("Selanjutnya", button_labels)
 
         previous_button = next(
             button for button in self.app.button if button.label == "Sebelumnya"
@@ -158,6 +164,16 @@ class StreamlitViewSmokeTests(unittest.TestCase):
         previous_button.click().run()
         self.assertEqual([], list(self.app.exception))
         self.assertEqual(0, self.app.session_state["riasec_test_section"])
+        button_labels = [button.label for button in self.app.button]
+        self.assertIn("Selanjutnya", button_labels)
+        self.assertNotIn("Sebelumnya", button_labels)
+
+        self.app.session_state["riasec_test_section"] = 5
+        self.app.run()
+        self.assertEqual([], list(self.app.exception))
+        button_labels = [button.label for button in self.app.button]
+        self.assertIn("Sebelumnya", button_labels)
+        self.assertNotIn("Selanjutnya", button_labels)
 
     def test_task_schedule_has_one_combined_save_and_generate_button(self):
         self.app.session_state["current_page"] = "tugas_jadwal"

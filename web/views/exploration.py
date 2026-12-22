@@ -155,27 +155,10 @@ def _test_view(
             st.session_state.pop(f"riasec_answer_{index}", None)
 
     selected_type = st.session_state.setdefault("riasec_test_section", 0)
-    previous_column, section_column, next_column = st.columns([1, 2, 1])
-    with previous_column:
-        if st.button(
-            "Sebelumnya",
-            key="riasec_previous_section",
-            disabled=selected_type == 0,
-        ):
-            st.session_state["riasec_test_section"] = selected_type - 1
-            st.rerun()
-    with section_column:
-        section_code = URUTAN_TIPE[selected_type]
-        st.markdown(f"**Bagian {selected_type + 1} dari {len(URUTAN_TIPE)}**")
-        st.caption(f"{section_code} · {NAMA_TIPE[section_code]}")
-    with next_column:
-        if st.button(
-            "Selanjutnya",
-            key="riasec_next_section",
-            disabled=selected_type == len(URUTAN_TIPE) - 1,
-        ):
-            st.session_state["riasec_test_section"] = selected_type + 1
-            st.rerun()
+    last_section = len(URUTAN_TIPE) - 1
+    section_code = URUTAN_TIPE[selected_type]
+    st.markdown(f"**Bagian {selected_type + 1} dari {len(URUTAN_TIPE)}**")
+    st.caption(f"{section_code} · {NAMA_TIPE[section_code]}")
 
     st.info(KETERANGAN_INSTRUMEN)
     st.write(DESKRIPSI_TIPE[URUTAN_TIPE[selected_type]])
@@ -211,6 +194,25 @@ def _test_view(
     )
     if current_answers != saved_answers:
         service.save_riasec_answers(principal, current_answers)
+
+    if selected_type == 0:
+        if st.button("Selanjutnya", key="riasec_next_section"):
+            st.session_state["riasec_test_section"] = selected_type + 1
+            st.rerun()
+    elif selected_type == last_section:
+        if st.button("Sebelumnya", key="riasec_previous_section"):
+            st.session_state["riasec_test_section"] = selected_type - 1
+            st.rerun()
+    else:
+        previous_column, next_column = st.columns(2)
+        with previous_column:
+            if st.button("Sebelumnya", key="riasec_previous_section"):
+                st.session_state["riasec_test_section"] = selected_type - 1
+                st.rerun()
+        with next_column:
+            if st.button("Selanjutnya", key="riasec_next_section"):
+                st.session_state["riasec_test_section"] = selected_type + 1
+                st.rerun()
 
     if answered_count == 60 and st.button("Selesaikan Tes RIASEC"):
         try:
