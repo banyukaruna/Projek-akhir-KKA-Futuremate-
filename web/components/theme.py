@@ -219,9 +219,6 @@ def apply_theme_css(theme_name: str = DEFAULT_THEME) -> None:
     [data-testid="stTabs"] [role="tab"] {{
         border-color: var(--fm-border);
     }}
-    [data-testid="stProgress"] > div > div {{
-        background-color: var(--fm-primary);
-    }}
     {light_component_styles}
     [data-testid="stAlert"] {{
         border-color: var(--fm-border);

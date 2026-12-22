@@ -22,6 +22,7 @@ def render(
 
     total, selesai, agenda = ringkasan_aktivitas(murid)
     progress = selesai / total if total else 0
+    progress_percent = round(progress * 100)
     best_achievements = murid.portofolio.daftar_pemenang_terbaik()
     best_total = round(sum(record.poin for record in best_achievements), 2)
 
@@ -50,8 +51,8 @@ def render(
     st.caption("Ringkasan seluruh kegiatan yang tercatat")
     progress_column, agenda_column = st.columns(2)
     with progress_column:
-        st.metric("Progres belajar", f"{progress * 100:.0f}%")
-        st.progress(progress)
+        st.metric("Progres belajar", f"{progress_percent}%")
+        st.progress(progress_percent)
         st.caption(f"{selesai} dari {total} aktivitas selesai")
         st.caption(f"{total - selesai} aktivitas masih perlu dikerjakan")
 
@@ -62,7 +63,8 @@ def render(
                 with st.container():
                     detail, action = st.columns([5, 1.5])
                     with detail:
-                        st.markdown(f"**{title}**")
+                        display_title = title.replace("**", "").strip().strip("*").strip()
+                        st.markdown(f"**{display_title}**")
                         st.caption(f"{kind} · {subject} · {deadline:%d %b}")
                     with action:
                         if st.checkbox(

@@ -281,6 +281,41 @@ class StreamlitViewSmokeTests(unittest.TestCase):
         self.assertEqual([], list(self.app.exception))
         self.assertTrue(service.load_student(self.principal).items[0].selesai)
 
+    def test_dashboard_progress_matches_percentage_and_agenda_title_is_clean(self):
+        service = StudentApplicationService()
+        item_ids = [
+            service.add_item(
+                self.principal,
+                "Tugas",
+                title,
+                "Biologi",
+                date.today() + timedelta(days=index + 1),
+                60,
+                "Sedang",
+            )
+            for index, title in enumerate(
+                ("Tugas pertama", "Tugas kedua", "**Review materi **")
+            )
+        ]
+        service.complete_item(self.principal, item_ids[0])
+        service.complete_item(self.principal, item_ids[1])
+
+        self.app.run()
+
+        self.assertEqual([], list(self.app.exception))
+        self.assertEqual(1, len(self.app.progress))
+        self.assertEqual(67, self.app.progress[0].value)
+        self.assertIn("67%", "\n".join(element.value for element in self.app.metric))
+        rendered_markdown = "\n".join(
+            element.value for element in self.app.markdown
+        )
+        self.assertIn("**Review materi**", rendered_markdown)
+        self.assertNotIn("**Review materi **", rendered_markdown)
+        self.assertNotIn(
+            '[data-testid="stProgress"] > div > div',
+            rendered_markdown,
+        )
+
     def test_sidebar_theme_selector_matches_shared_gui_palettes(self):
         self.app.run()
 
