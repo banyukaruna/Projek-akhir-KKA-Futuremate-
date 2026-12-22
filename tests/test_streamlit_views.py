@@ -109,6 +109,12 @@ class StreamlitViewSmokeTests(unittest.TestCase):
                 self.app.session_state["current_page"] = page
                 self.app.run()
                 self.assertEqual([], list(self.app.exception))
+                self.assertTrue(
+                    any(
+                        "Belajar hari ini, persiapkan masa depan" in element.value
+                        for element in self.app.markdown
+                    )
+                )
                 navigation = [
                     button.label
                     for button in self.app.sidebar.button
@@ -202,7 +208,7 @@ class StreamlitViewSmokeTests(unittest.TestCase):
         )
         self.assertIn("**Push up · PJOK**", rendered_markdown)
         self.assertNotIn("**Push up · PJOK **", rendered_markdown)
-        self.assertIn("Belum Tuntas", rendered_captions)
+        self.assertIn("Belum selesai", rendered_captions)
         self.assertIn(
             '[class*="st-key-task_actions_"] [data-testid="stHorizontalBlock"]',
             rendered_markdown,

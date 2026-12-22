@@ -93,7 +93,7 @@ def render(
             difficulty_label = (
                 f" · Kesulitan {item.kesulitan}" if item.jenis() == "Tugas" else ""
             )
-            status = "Selesai" if item.selesai else "Belum Tuntas"
+            status = "Selesai" if item.selesai else "Belum selesai"
             st.caption(
                 f"{item.jenis()} · {item.deadline:%d-%m-%Y} · "
                 f"{item.durasi_menit} menit{difficulty_label} · {status}"

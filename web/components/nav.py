@@ -48,7 +48,7 @@ def render_sidebar(
     """Render sidebar navigasi dan mengembalikan halaman yang dipilih."""
     with st.sidebar:
         st.markdown("## FutureMate")
-        st.markdown("*Belajar hari ini, siap masa depan*")
+        st.markdown("*Belajar hari ini, persiapkan masa depan*")
         st.divider()
 
         st.markdown("### Menu Utama")
