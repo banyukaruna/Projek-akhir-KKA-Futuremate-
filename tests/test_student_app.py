@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 from datetime import date, timedelta
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.pool import StaticPool
 
 from models.portofolio import PrestasiAkademik
@@ -81,6 +81,43 @@ class StudentApplicationServiceTests(unittest.TestCase):
         self.assertEqual({}, loaded_b.riasec_answers)
         self.assertEqual(0, loaded_b.portofolio.jumlah())
         self.assertEqual([], loaded_b.targets)
+
+    def test_page_scoped_load_avoids_unneeded_student_data_queries(self):
+        self.service.save_grade(self.student_a, 1, "Matematika", 88.5)
+        self.service.add_item(
+            self.student_a,
+            "Tugas",
+            "Latihan aljabar",
+            "Matematika",
+            date.today() + timedelta(days=5),
+            60,
+            "Sedang",
+        )
+        statements = []
+
+        def capture_statement(
+            connection, cursor, statement, parameters, context, executemany
+        ):
+            if statement.lstrip().upper().startswith("SELECT"):
+                statements.append(statement)
+
+        event.listen(self.engine, "before_cursor_execute", capture_statement)
+        try:
+            loaded = self.service.load_student(
+                self.student_a, sections=frozenset({"grades"})
+            )
+        finally:
+            event.remove(self.engine, "before_cursor_execute", capture_statement)
+
+        self.assertEqual(88.5, loaded.nilai.rata_semester(1))
+        self.assertEqual([], loaded.items)
+        self.assertEqual(0, loaded.portofolio.jumlah())
+        self.assertEqual(3, len(statements))
+        self.assertTrue(any("FROM nilai" in statement for statement in statements))
+        self.assertFalse(any("FROM items" in statement for statement in statements))
+        self.assertFalse(
+            any("FROM portofolio" in statement for statement in statements)
+        )
 
     def test_schedule_completion_and_riasec_result_are_saved(self):
         self.service.add_item(

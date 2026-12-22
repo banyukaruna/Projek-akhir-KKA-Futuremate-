@@ -20,7 +20,7 @@ from web.components.theme import apply_theme_css
 from web.components.login import show_auth_page
 from web.config import get_database_kind, is_production
 from web.db.base import get_engine
-from web.use_cases.student_app import StudentApplicationService
+from web.use_cases.student_app import PAGE_DATA_SECTIONS, StudentApplicationService
 from web.views import dashboard, exploration, grades, portfolio, tasks
 
 
@@ -52,7 +52,9 @@ def main() -> None:
     current_page = render_sidebar(principal)
     apply_theme_css(st.session_state.get("theme", "dark"))
     service = StudentApplicationService()
-    student = service.load_student(principal)
+    student = service.load_student(
+        principal, sections=PAGE_DATA_SECTIONS.get(current_page)
+    )
     render_page = PAGE_VIEWS.get(current_page, dashboard.render)
     render_page(principal, student, service)
 

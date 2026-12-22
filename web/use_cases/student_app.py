@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import date
+from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
@@ -30,6 +31,17 @@ from web.db.repository import (
     UserRepository,
 )
 
+ALL_STUDENT_DATA_SECTIONS = frozenset(
+    {"grades", "items", "targets", "portfolio", "riasec", "schedule"}
+)
+PAGE_DATA_SECTIONS = {
+    "dashboard": frozenset({"grades", "items", "portfolio", "schedule"}),
+    "tugas_jadwal": frozenset({"items", "schedule"}),
+    "nilai": frozenset({"grades"}),
+    "minat_bakat": frozenset({"riasec"}),
+    "portofolio": frozenset({"portfolio"}),
+}
+
 
 class StudentApplicationService:
     """Translate authenticated requests into domain operations and repositories."""
@@ -47,6 +59,7 @@ class StudentApplicationService:
         self.schedule = ScheduleRepository()
 
     @staticmethod
+    @lru_cache(maxsize=1)
     def load_catalog() -> list[dict]:
         path = Path(__file__).resolve().parents[2] / "data" / "jurusan_minat.json"
         with path.open(encoding="utf-8") as file:
@@ -56,6 +69,7 @@ class StudentApplicationService:
         return data
 
     @staticmethod
+    @lru_cache(maxsize=1)
     def load_target_catalog() -> list[dict]:
         path = Path(__file__).resolve().parents[2] / "data" / "jurusan.json"
         with path.open(encoding="utf-8") as file:
@@ -64,140 +78,162 @@ class StudentApplicationService:
             raise ValueError("Katalog target program studi harus berupa daftar.")
         return data
 
-    def load_student(self, principal: AuthenticatedPrincipal) -> Murid:
+    def load_student(
+        self,
+        principal: AuthenticatedPrincipal,
+        sections: Optional[frozenset[str]] = None,
+    ) -> Murid:
+        selected_sections = (
+            ALL_STUDENT_DATA_SECTIONS if sections is None else frozenset(sections)
+        )
+        unknown_sections = selected_sections - ALL_STUDENT_DATA_SECTIONS
+        if unknown_sections:
+            raise ValueError(
+                "Kategori data siswa tidak dikenal: "
+                + ", ".join(sorted(unknown_sections))
+            )
+
         with session_scope() as session:
             profile = self.users.get_student_for_principal(session, principal)
             murid = Murid(profile["nama"], profile["kelas"])
-            grades = self.grades.get_all_by_student(session, principal)
-            for row in grades:
-                if row["semester"] is None:
-                    murid.nilai.tambah(row["mapel"], row["nilai"])
-                else:
-                    murid.nilai.tambah_nilai_rapor(
-                        row["semester"], row["mapel"], row["nilai"]
-                    )
-            if profile.get("target_akhir") is not None:
-                murid.nilai.set_target_akhir(profile["target_akhir"])
+            if "grades" in selected_sections:
+                for row in self.grades.get_all_by_student(session, principal):
+                    if row["semester"] is None:
+                        murid.nilai.tambah(row["mapel"], row["nilai"])
+                    else:
+                        murid.nilai.tambah_nilai_rapor(
+                            row["semester"], row["mapel"], row["nilai"]
+                        )
+                if profile.get("target_akhir") is not None:
+                    murid.nilai.set_target_akhir(profile["target_akhir"])
 
-            for row in self.items.get_all_by_student(session, principal):
-                jenis = (
-                    "Persiapan Ujian"
-                    if row["jenis"] == "Ujian"
-                    else row["jenis"]
-                )
-                item_data = {
-                    "tipe": jenis,
-                    "judul": row["judul"],
-                    "mapel": row["mapel"],
-                    "deadline": row["deadline"],
-                    "durasi_menit": row["durasi_menit"],
-                    "tanggal_selesai": row["tanggal_selesai"],
-                }
-                if jenis == "Tugas":
-                    item_data["kesulitan"] = row["kesulitan"]
-                item = Item.dari_dict(item_data)
-                item.web_id = row["id"]
-                murid.tambah_item(item)
-
-            for row in self.targets.get_all_by_student(session, principal):
-                raw_details = row.get("details_json")
-                if raw_details:
-                    target = Target.dari_dict(json.loads(raw_details))
-                elif row["jenis"] == "Jurusan":
-                    name, separator, campus = row["nama"].rpartition(" - ")
-                    target = Jurusan(
-                        name if separator else row["nama"],
-                        campus if separator else "",
-                        row.get("rata_min") or 0,
-                        {},
-                        [],
+            if "items" in selected_sections:
+                for row in self.items.get_all_by_student(session, principal):
+                    jenis = (
+                        "Persiapan Ujian"
+                        if row["jenis"] == "Ujian"
+                        else row["jenis"]
                     )
-                elif row["jenis"] == "Beasiswa":
-                    target = Beasiswa(
-                        row["nama"],
-                        date.fromisoformat(row["deadline"])
-                        if row.get("deadline")
-                        else None,
-                        row.get("rata_min") or 0,
-                        row.get("min_prestasi") or 0,
-                    )
-                elif row["jenis"] == "Lomba":
-                    target = Lomba(
-                        row["nama"],
-                        date.fromisoformat(row["deadline"])
-                        if row.get("deadline")
-                        else None,
-                        row.get("mapel") or "Mata pelajaran",
-                        row.get("nilai_min") or 0,
-                    )
-                else:
-                    raise ValueError(
-                        f"Jenis target tersimpan tidak dikenal: {row['jenis']}"
-                    )
-                target.web_id = row["id"]
-                murid.tambah_target(target)
-
-            portfolio_rows = self.portfolio.get_all_by_student(session, principal)
-            murid.portofolio = PortofolioAkademik.dari_dict(
-                [
-                    {
+                    item_data = {
+                        "tipe": jenis,
                         "judul": row["judul"],
-                        "tingkat": row["tingkat"],
-                        "juara": row["juara"],
-                        "penyelenggara": row["penyelenggara"],
-                        "jenis_kepesertaan": row["jenis_kepesertaan"],
-                        "jenjang_lomba": row["jenjang_lomba"],
-                        "tahun": row["tahun"],
-                        "catatan": row["catatan"],
-                        "data_lama": row["data_lama"],
+                        "mapel": row["mapel"],
+                        "deadline": row["deadline"],
+                        "durasi_menit": row["durasi_menit"],
+                        "tanggal_selesai": row["tanggal_selesai"],
                     }
-                    for row in portfolio_rows
-                ]
-            )
-            # Preserve stable database IDs for delete actions without changing
-            # the public portfolio model or its score calculation.
-            for record, row in zip(murid.portofolio.daftar(), portfolio_rows):
-                record.web_id = row["id"]
+                    if jenis == "Tugas":
+                        item_data["kesulitan"] = row["kesulitan"]
+                    item = Item.dari_dict(item_data)
+                    item.web_id = row["id"]
+                    murid.tambah_item(item)
 
-            murid.riasec_answers = self.answers.get_answers_by_student(
-                session, principal
-            )
-            murid.riasec_history = self.history.get_all_by_student(
-                session, principal
-            )
-            if murid.riasec_history:
-                murid.profil_minat = murid.riasec_history[-1]["skor"]
-            else:
-                latest_profile = self.profiles.get_latest_by_student(
+            if "targets" in selected_sections:
+                for row in self.targets.get_all_by_student(session, principal):
+                    raw_details = row.get("details_json")
+                    if raw_details:
+                        target = Target.dari_dict(json.loads(raw_details))
+                    elif row["jenis"] == "Jurusan":
+                        name, separator, campus = row["nama"].rpartition(" - ")
+                        target = Jurusan(
+                            name if separator else row["nama"],
+                            campus if separator else "",
+                            row.get("rata_min") or 0,
+                            {},
+                            [],
+                        )
+                    elif row["jenis"] == "Beasiswa":
+                        target = Beasiswa(
+                            row["nama"],
+                            date.fromisoformat(row["deadline"])
+                            if row.get("deadline")
+                            else None,
+                            row.get("rata_min") or 0,
+                            row.get("min_prestasi") or 0,
+                        )
+                    elif row["jenis"] == "Lomba":
+                        target = Lomba(
+                            row["nama"],
+                            date.fromisoformat(row["deadline"])
+                            if row.get("deadline")
+                            else None,
+                            row.get("mapel") or "Mata pelajaran",
+                            row.get("nilai_min") or 0,
+                        )
+                    else:
+                        raise ValueError(
+                            f"Jenis target tersimpan tidak dikenal: {row['jenis']}"
+                        )
+                    target.web_id = row["id"]
+                    murid.tambah_target(target)
+
+            if "portfolio" in selected_sections:
+                portfolio_rows = self.portfolio.get_all_by_student(
                     session, principal
                 )
-                murid.profil_minat = (
-                    latest_profile["skor"] if latest_profile is not None else {}
+                murid.portofolio = PortofolioAkademik.dari_dict(
+                    [
+                        {
+                            "judul": row["judul"],
+                            "tingkat": row["tingkat"],
+                            "juara": row["juara"],
+                            "penyelenggara": row["penyelenggara"],
+                            "jenis_kepesertaan": row["jenis_kepesertaan"],
+                            "jenjang_lomba": row["jenjang_lomba"],
+                            "tahun": row["tahun"],
+                            "catatan": row["catatan"],
+                            "data_lama": row["data_lama"],
+                        }
+                        for row in portfolio_rows
+                    ]
                 )
-            murid.favorite_majors = [
-                {
-                    "nama": row["nama_jurusan"],
-                    "bidang": row["bidang"],
-                    "kecocokan": row["kecocokan"],
-                    "tanggal": row["tanggal"],
-                }
-                for row in self.favorites.get_all_by_student(session, principal)
-            ]
-            schedule_rows = self.schedule.get_all_by_student(session, principal)
-            murid.jadwal = [
-                {
-                    "id": row["id"],
-                    "judul": row["judul"],
-                    "mapel": row["mapel"],
-                    "jenis": row["jenis"],
-                    "tanggal": row["tanggal"],
-                    "mulai": row["mulai"],
-                    "durasi": row["durasi"],
-                    "manual": row["manual"],
-                    "selesai": row["selesai"],
-                }
-                for row in schedule_rows
-            ]
+                for record, row in zip(murid.portofolio.daftar(), portfolio_rows):
+                    record.web_id = row["id"]
+
+            if "riasec" in selected_sections:
+                murid.riasec_answers = self.answers.get_answers_by_student(
+                    session, principal
+                )
+                murid.riasec_history = self.history.get_all_by_student(
+                    session, principal
+                )
+                if murid.riasec_history:
+                    murid.profil_minat = murid.riasec_history[-1]["skor"]
+                else:
+                    latest_profile = self.profiles.get_latest_by_student(
+                        session, principal
+                    )
+                    murid.profil_minat = (
+                        latest_profile["skor"] if latest_profile is not None else {}
+                    )
+                murid.favorite_majors = [
+                    {
+                        "nama": row["nama_jurusan"],
+                        "bidang": row["bidang"],
+                        "kecocokan": row["kecocokan"],
+                        "tanggal": row["tanggal"],
+                    }
+                    for row in self.favorites.get_all_by_student(session, principal)
+                ]
+
+            if "schedule" in selected_sections:
+                schedule_rows = self.schedule.get_all_by_student(
+                    session, principal
+                )
+                murid.jadwal = [
+                    {
+                        "id": row["id"],
+                        "judul": row["judul"],
+                        "mapel": row["mapel"],
+                        "jenis": row["jenis"],
+                        "tanggal": row["tanggal"],
+                        "mulai": row["mulai"],
+                        "durasi": row["durasi"],
+                        "manual": row["manual"],
+                        "selesai": row["selesai"],
+                    }
+                    for row in schedule_rows
+                ]
             try:
                 murid.preferensi_jadwal = json.loads(
                     profile["preferensi_jadwal_json"]
@@ -209,7 +245,8 @@ class StudentApplicationService:
                     "selesai": "18:00",
                 }
 
-            sinkronkan_status_selesai(murid.items, murid.jadwal)
+            if {"items", "schedule"} <= selected_sections:
+                sinkronkan_status_selesai(murid.items, murid.jadwal)
             return murid
 
     def save_grade(
@@ -311,7 +348,9 @@ class StudentApplicationService:
         principal: AuthenticatedPrincipal,
         preferences: dict,
     ) -> list[dict]:
-        murid = self.load_student(principal)
+        murid = self.load_student(
+            principal, sections=frozenset({"items", "schedule"})
+        )
         schedule = Penjadwalan.buat_jadwal(
             murid.item_aktif(),
             preferences["hari"],

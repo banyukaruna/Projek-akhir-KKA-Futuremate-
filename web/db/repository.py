@@ -47,8 +47,14 @@ class BaseRepository:
         token_hash = hashlib.sha256(
             principal.session_token.encode("utf-8")
         ).hexdigest()
-        active_session = (
-            session.query(AuthSession.id)
+        scope_key = (principal.user_id, token_hash)
+        student_scopes = session.info.setdefault("futuremate_student_scopes", {})
+        if scope_key in student_scopes:
+            return student_scopes[scope_key]
+
+        active_scope = (
+            session.query(AuthSession.id, Student.id)
+            .outerjoin(Student, Student.user_id == AuthSession.user_id)
             .filter(
                 AuthSession.token_hash == token_hash,
                 AuthSession.user_id == principal.user_id,
@@ -57,17 +63,13 @@ class BaseRepository:
             )
             .first()
         )
-        if active_session is None:
+        if active_scope is None:
             raise PermissionError("Sesi pengguna tidak aktif atau telah kedaluwarsa.")
-
-        student = (
-            session.query(Student.id)
-            .filter(Student.user_id == principal.user_id)
-            .first()
-        )
-        if student is None:
+        student_id = active_scope[1]
+        if student_id is None:
             raise PermissionError("Akun tidak memiliki profil siswa.")
-        return student.id
+        student_scopes[scope_key] = student_id
+        return student_id
 
 
 class UserRepository(BaseRepository):
@@ -119,8 +121,9 @@ class UserRepository(BaseRepository):
         token_hash: str,
         now: Optional[datetime] = None,
     ) -> Optional[dict]:
-        auth_session = (
-            session.query(AuthSession)
+        user = (
+            session.query(User)
+            .join(AuthSession, AuthSession.user_id == User.id)
             .filter(
                 AuthSession.token_hash == token_hash,
                 AuthSession.revoked_at.is_(None),
@@ -128,9 +131,6 @@ class UserRepository(BaseRepository):
             )
             .first()
         )
-        if auth_session is None:
-            return None
-        user = session.query(User).filter(User.id == auth_session.user_id).first()
         return db_row_to_dict(user) if user is not None else None
 
     def revoke_auth_session(self, session: Session, token_hash: str) -> bool:
@@ -158,6 +158,12 @@ class UserRepository(BaseRepository):
         )
         if student is None:
             raise LookupError("Profil siswa belum tersedia.")
+        token_hash = hashlib.sha256(
+            principal.session_token.encode("utf-8")
+        ).hexdigest()
+        session.info.setdefault("futuremate_student_scopes", {})[
+            (principal.user_id, token_hash)
+        ] = student.id
         return db_row_to_dict(student)
 
     def get_optional_student_for_principal(
