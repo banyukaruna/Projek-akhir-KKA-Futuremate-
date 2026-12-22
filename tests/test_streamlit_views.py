@@ -117,6 +117,25 @@ class StreamlitViewSmokeTests(unittest.TestCase):
                 self.assertEqual(5, len(navigation))
                 self.assertFalse(any("Target Masa Depan" in label for label in navigation))
 
+    def test_finishing_riasec_navigates_to_results_without_widget_state_error(self):
+        service = StudentApplicationService()
+        service.save_riasec_answers(
+            self.principal, {index: 4 for index in range(60)}
+        )
+        self.app.session_state["current_page"] = "minat_bakat"
+        self.app.session_state["riasec_view"] = "Tes RIASEC"
+        self.app.run()
+
+        finish_button = next(
+            button
+            for button in self.app.button
+            if button.label == "Selesaikan Tes RIASEC"
+        )
+        finish_button.click().run()
+
+        self.assertEqual([], list(self.app.exception))
+        self.assertEqual("Hasil Tes", self.app.session_state["riasec_view"])
+
     def test_dashboard_matches_desktop_agenda_completion_flow(self):
         service = StudentApplicationService()
         service.add_item(
