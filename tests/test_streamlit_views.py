@@ -284,6 +284,10 @@ class StreamlitViewSmokeTests(unittest.TestCase):
     def test_sidebar_theme_selector_matches_shared_gui_palettes(self):
         self.app.run()
 
+        self.assertIn(
+            "### Tema",
+            "\n".join(element.value for element in self.app.markdown),
+        )
         theme_selector = next(
             widget for widget in self.app.selectbox if widget.label == "Tema"
         )

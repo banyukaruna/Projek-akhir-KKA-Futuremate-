@@ -70,7 +70,7 @@ def render_sidebar(
                     st.rerun()
 
         st.divider()
-        st.markdown("### Tampilan")
+        st.markdown("### Tema")
         theme_labels = [theme["label"] for theme in THEMES.values()]
         theme_keys_by_label = {
             theme["label"]: key for key, theme in THEMES.items()
