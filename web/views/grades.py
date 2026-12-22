@@ -128,22 +128,25 @@ def render(
     if not scores:
         st.info(f"Belum ada nilai rapor untuk Semester {selected_semester}.")
     for subject_name, value in sorted(scores.items()):
-        row, edit_col, delete_col = st.columns([5, 1, 1])
-        row.write(f"**{subject_name}** · {value:.2f}")
-        if edit_col.button(
-            "Edit", key=f"edit_grade_{selected_semester}_{subject_name}"
-        ):
-            st.session_state["grade_pending_edit"] = {
-                "semester": selected_semester,
-                "mapel": subject_name,
-                "nilai": value,
-            }
-            st.rerun()
-        if delete_col.button(
-            "Hapus", key=f"delete_grade_{selected_semester}_{subject_name}"
-        ):
-            service.delete_grade(principal, selected_semester, subject_name)
-            st.rerun()
+        st.write(f"**{subject_name}** · {value:.2f}")
+        with st.container(key=f"grade_actions_{selected_semester}_{subject_name}"):
+            edit_col, delete_col = st.columns(2)
+            with edit_col:
+                if st.button(
+                    "Edit", key=f"edit_grade_{selected_semester}_{subject_name}"
+                ):
+                    st.session_state["grade_pending_edit"] = {
+                        "semester": selected_semester,
+                        "mapel": subject_name,
+                        "nilai": value,
+                    }
+                    st.rerun()
+            with delete_col:
+                if st.button(
+                    "Hapus", key=f"delete_grade_{selected_semester}_{subject_name}"
+                ):
+                    service.delete_grade(principal, selected_semester, subject_name)
+                    st.rerun()
 
     st.divider()
     st.subheader("Target rerata akhir")

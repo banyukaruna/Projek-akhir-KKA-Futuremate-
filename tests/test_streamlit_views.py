@@ -235,6 +235,24 @@ class StreamlitViewSmokeTests(unittest.TestCase):
         self.assertNotIn("Simpan preferensi", button_labels)
         self.assertNotIn("Simpan preferensi & buat jadwal", button_labels)
 
+    def test_grade_edit_and_delete_actions_render_in_a_responsive_row(self):
+        service = StudentApplicationService()
+        service.save_grade(self.principal, 1, "Matematika", 95)
+        self.app.session_state["current_page"] = "nilai"
+        self.app.run()
+
+        self.assertEqual([], list(self.app.exception))
+        button_labels = [button.label for button in self.app.button]
+        self.assertIn("Edit", button_labels)
+        self.assertIn("Hapus", button_labels)
+        rendered_markdown = "\n".join(
+            element.value for element in self.app.markdown
+        )
+        self.assertIn(
+            '[class*="st-key-grade_actions_"] [data-testid="stHorizontalBlock"]',
+            rendered_markdown,
+        )
+
     def test_dashboard_matches_desktop_agenda_completion_flow(self):
         service = StudentApplicationService()
         service.add_item(
