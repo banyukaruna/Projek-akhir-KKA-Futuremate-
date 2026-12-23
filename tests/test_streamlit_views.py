@@ -252,6 +252,31 @@ class StreamlitViewSmokeTests(unittest.TestCase):
             '[class*="st-key-grade_actions_"] [data-testid="stHorizontalBlock"]',
             rendered_markdown,
         )
+        self.assertIn("justify-content: flex-end !important;", rendered_markdown)
+
+    def test_grade_form_actions_render_as_a_right_aligned_pair_when_editing(self):
+        service = StudentApplicationService()
+        service.save_grade(self.principal, 1, "Matematika", 95)
+        self.app.session_state["current_page"] = "nilai"
+        self.app.session_state["grade_pending_edit"] = {
+            "semester": 1,
+            "mapel": "Matematika",
+            "nilai": 95,
+        }
+        self.app.run()
+
+        self.assertEqual([], list(self.app.exception))
+        button_labels = [button.label for button in self.app.button]
+        self.assertIn("Simpan perubahan", button_labels)
+        self.assertIn("Batal edit", button_labels)
+        rendered_markdown = "\n".join(
+            element.value for element in self.app.markdown
+        )
+        self.assertIn(
+            '.st-key-grade_form_actions[data-testid="stHorizontalBlock"]',
+            rendered_markdown,
+        )
+        self.assertIn("justify-content: flex-end !important;", rendered_markdown)
 
     def test_dashboard_matches_desktop_agenda_completion_flow(self):
         service = StudentApplicationService()

@@ -101,20 +101,27 @@ def render(
                 f"{item.jenis()} · {item.deadline:%d-%m-%Y} · "
                 f"{item.durasi_menit} menit{difficulty_label} · {status}"
             )
-            with st.container(key=f"task_actions_{item.web_id}"):
-                complete_col, delete_col = st.columns(2)
-                with complete_col:
-                    if st.button(
-                        "Selesai" if not item.selesai else "Tuntas",
-                        key=f"complete_item_{item.web_id}",
-                        disabled=item.selesai,
-                    ):
-                        service.complete_item(principal, item.web_id)
-                        st.rerun()
-                with delete_col:
-                    if st.button("Hapus", key=f"delete_item_{item.web_id}"):
-                        service.delete_item(principal, item.web_id)
-                        st.rerun()
+            with st.container(
+                key=f"task_actions_{item.web_id}",
+                horizontal=True,
+                horizontal_alignment="right",
+                gap="small",
+            ):
+                if st.button(
+                    "Selesai" if not item.selesai else "Tuntas",
+                    key=f"complete_item_{item.web_id}",
+                    disabled=item.selesai,
+                    width="content",
+                ):
+                    service.complete_item(principal, item.web_id)
+                    st.rerun()
+                if st.button(
+                    "Hapus",
+                    key=f"delete_item_{item.web_id}",
+                    width="content",
+                ):
+                    service.delete_item(principal, item.web_id)
+                    st.rerun()
 
     st.divider()
     st.subheader("Jadwal belajar otomatis")

@@ -55,13 +55,20 @@ def render(
         )
         subject = st.text_input("Mata pelajaran", key="grade_subject")
         raw_score = st.text_input("Nilai (0–100)", key="grade_score")
-        submitted = st.form_submit_button(
-            "Simpan perubahan" if edit else "Simpan nilai rapor"
-        )
-        if edit:
-            cancel = st.form_submit_button("Batal edit")
-        else:
-            cancel = False
+        with st.container(
+            key="grade_form_actions",
+            horizontal=True,
+            horizontal_alignment="right",
+            gap="small",
+        ):
+            submitted = st.form_submit_button(
+                "Simpan perubahan" if edit else "Simpan nilai rapor",
+                width="content",
+            )
+            if edit:
+                cancel = st.form_submit_button("Batal edit", width="content")
+            else:
+                cancel = False
 
     if cancel:
         st.session_state["grade_reset_pending"] = True
@@ -129,24 +136,30 @@ def render(
         st.info(f"Belum ada nilai rapor untuk Semester {selected_semester}.")
     for subject_name, value in sorted(scores.items()):
         st.write(f"**{subject_name}** · {value:.2f}")
-        with st.container(key=f"grade_actions_{selected_semester}_{subject_name}"):
-            edit_col, delete_col = st.columns(2)
-            with edit_col:
-                if st.button(
-                    "Edit", key=f"edit_grade_{selected_semester}_{subject_name}"
-                ):
-                    st.session_state["grade_pending_edit"] = {
-                        "semester": selected_semester,
-                        "mapel": subject_name,
-                        "nilai": value,
-                    }
-                    st.rerun()
-            with delete_col:
-                if st.button(
-                    "Hapus", key=f"delete_grade_{selected_semester}_{subject_name}"
-                ):
-                    service.delete_grade(principal, selected_semester, subject_name)
-                    st.rerun()
+        with st.container(
+            key=f"grade_actions_{selected_semester}_{subject_name}",
+            horizontal=True,
+            horizontal_alignment="right",
+            gap="small",
+        ):
+            if st.button(
+                "Edit",
+                key=f"edit_grade_{selected_semester}_{subject_name}",
+                width="content",
+            ):
+                st.session_state["grade_pending_edit"] = {
+                    "semester": selected_semester,
+                    "mapel": subject_name,
+                    "nilai": value,
+                }
+                st.rerun()
+            if st.button(
+                "Hapus",
+                key=f"delete_grade_{selected_semester}_{subject_name}",
+                width="content",
+            ):
+                service.delete_grade(principal, selected_semester, subject_name)
+                st.rerun()
 
     st.divider()
     st.subheader("Target rerata akhir")
