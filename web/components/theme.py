@@ -247,6 +247,18 @@ def apply_theme_css(theme_name: str = DEFAULT_THEME) -> None:
         justify-content: flex-end !important;
         gap: 0.375rem !important;
     }}
+    .st-key-riasec_section_navigation[data-testid="stHorizontalBlock"],
+    .st-key-riasec_section_navigation [data-testid="stHorizontalBlock"] {{
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        justify-content: space-between !important;
+        gap: 0.5rem !important;
+    }}
+    .st-key-riasec_section_navigation [data-testid="stButton"] button {{
+        width: max-content !important;
+        min-width: max-content !important;
+        white-space: nowrap !important;
+    }}
     @media (min-width: 641px) and (max-width: 1024px) {{
         [data-testid="stHorizontalBlock"] {{
             flex-wrap: wrap;
@@ -268,12 +280,6 @@ def apply_theme_css(theme_name: str = DEFAULT_THEME) -> None:
         [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
             width: 100% !important;
             min-width: 100% !important;
-        }}
-        .st-key-riasec_section_navigation [data-testid="stHorizontalBlock"],
-        .st-key-riasec_section_navigation [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
-            flex: 1 1 0% !important;
-            width: calc(50% - 0.25rem) !important;
-            min-width: 0 !important;
         }}
         h1 {{
             font-size: clamp(1.7rem, 7vw, 2.1rem);

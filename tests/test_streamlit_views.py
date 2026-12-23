@@ -154,7 +154,15 @@ class StreamlitViewSmokeTests(unittest.TestCase):
         self.assertIn("Selanjutnya", button_labels)
         self.assertNotIn("Sebelumnya", button_labels)
         self.assertIn(
-            ".st-key-riasec_section_navigation [data-testid=\"stHorizontalBlock\"]",
+            ".st-key-riasec_section_navigation[data-testid=\"stHorizontalBlock\"]",
+            "\n".join(element.value for element in self.app.markdown),
+        )
+        self.assertIn(
+            "justify-content: space-between !important;",
+            "\n".join(element.value for element in self.app.markdown),
+        )
+        self.assertIn(
+            "width: max-content !important;",
             "\n".join(element.value for element in self.app.markdown),
         )
 

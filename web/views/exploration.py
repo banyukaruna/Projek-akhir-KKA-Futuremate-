@@ -195,18 +195,28 @@ def _test_view(
     if current_answers != saved_answers:
         service.save_riasec_answers(principal, current_answers)
 
-    with st.container(key="riasec_section_navigation"):
-        previous_column, next_column = st.columns(2)
+    with st.container(
+        key="riasec_section_navigation",
+        horizontal=True,
+        horizontal_alignment="distribute",
+        gap="small",
+    ):
         if selected_type > 0:
-            with previous_column:
-                if st.button("Sebelumnya", key="riasec_previous_section"):
-                    st.session_state["riasec_test_section"] = selected_type - 1
-                    st.rerun()
+            if st.button(
+                "Sebelumnya",
+                key="riasec_previous_section",
+                width="content",
+            ):
+                st.session_state["riasec_test_section"] = selected_type - 1
+                st.rerun()
         if selected_type < last_section:
-            with next_column:
-                if st.button("Selanjutnya", key="riasec_next_section"):
-                    st.session_state["riasec_test_section"] = selected_type + 1
-                    st.rerun()
+            if st.button(
+                "Selanjutnya",
+                key="riasec_next_section",
+                width="content",
+            ):
+                st.session_state["riasec_test_section"] = selected_type + 1
+                st.rerun()
 
     if answered_count == 60 and st.button("Selesaikan Tes RIASEC"):
         try:
@@ -256,7 +266,7 @@ def render(
                     )
         else:
             st.info("Kerjakan tes untuk melihat profil dan rekomendasi program studi.")
-        st.subheader("Batas penggunaan tes")
+        st.subheader("Batasan penggunaan tes")
         st.warning(KETERANGAN_INSTRUMEN)
         st.caption(
             "Butir FutureMate disusun mandiri dengan acuan kerangka RIASEC. "
